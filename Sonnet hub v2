@@ -92,13 +92,13 @@ end
 
 -- Sidebar + pages
 local side = new("Frame", {Position = UDim2.fromOffset(0, 38), Size = UDim2.new(0, 110, 1, -38), BackgroundColor3 = T.side, BorderSizePixel = 0}, main)
-new("UIListLayout", {Padding = UDim.new(0, 2)}, side)
+new("UIListLayout", {Padding = UDim.new(0, 1)}, side)
 new("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, side)
 local pagesHolder = new("Frame", {Position = UDim2.fromOffset(110, 38), Size = UDim2.new(1, -110, 1, -38), BackgroundTransparency = 1}, main)
 
 local tabs = {}
 local function addTab(name)
-	local btn = new("TextButton", {Size = UDim2.new(1, 0, 0, 25), BackgroundColor3 = T.item, BackgroundTransparency = 1,
+	local btn = new("TextButton", {Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = T.item, BackgroundTransparency = 1,
 		Text = name, Font = FONT, TextSize = 11, TextColor3 = T.dim, TextXAlignment = LEFT, AutoButtonColor = false}, side)
 	corner(btn, 8)
 	new("UIPadding", {PaddingLeft = UDim.new(0, 8)}, btn)
@@ -222,6 +222,7 @@ local pVis = addTab("👁 Visuals")
 local pTools = addTab("🧪 Tools")
 local pFun = addTab("🎉 Fun")
 local pGames = addTab("🎮 Games")
+local pSB = addTab("🔎 ScriptBlox")
 local pMisc = addTab("🎲 Misc")
 local pHub = addTab("⚙ Hub")
 
@@ -933,6 +934,82 @@ for _, g in ipairs(GAME_SCRIPTS) do
 			if not ok then warn(err) notify(name .. " failed to load") end
 		end)
 	end)
+end
+
+-- ===== SCRIPTBLOX SEARCH =====
+do
+
+	local function runScript(name, url)
+		notify("Loading " .. name .. "...")
+		task.spawn(function()
+			local ok, err = pcall(function() loadstring(game:HttpGet(url))() end)
+			if not ok then warn(err) notify(name .. " failed to load") end
+		end)
+	end
+
+	local function armedButton(page, label, name, url)
+		local pending = false
+		local b
+		b = button(page, label, function()
+			if not pending then
+				pending = true
+				b.Text = "Tap again to run"
+				task.delay(4, function()
+					if pending then pending = false b.Text = label end
+				end)
+				return
+			end
+			pending = false
+			b.Text = label
+			runScript(name, url)
+		end)
+		return b
+	end
+
+	section(pSB, "Community scripts, run at your own risk")
+	local sbBox = new("TextBox", {Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.item, PlaceholderText = "Search ScriptBlox...",
+		PlaceholderColor3 = T.dim, Text = "", Font = FONT, TextSize = 13, TextColor3 = T.text, ClearTextOnFocus = false,
+		TextXAlignment = LEFT}, pSB)
+	corner(sbBox, 8)
+	new("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, sbBox)
+	local sbRows = {}
+
+	local function sbSearch(q)
+		q = (q or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if q == "" then notify("Type something to search") return end
+		notify("Searching...")
+		local url = "https://scriptblox.com/api/script/search?q=" .. HttpService:UrlEncode(q)
+			.. "&max=20&mode=free" .. (flags.sbVerified and "&verified=1" or "") .. (flags.sbUniversal and "&universal=1" or "")
+		local ok, data = pcall(function() return HttpService:JSONDecode(game:HttpGet(url)) end)
+		if not ok or type(data) ~= "table" or type(data.result) ~= "table" or type(data.result.scripts) ~= "table" then
+			notify("Search failed")
+			return
+		end
+		for _, r in ipairs(sbRows) do r:Destroy() end
+		table.clear(sbRows)
+		for _, sc in ipairs(data.result.scripts) do
+			if sc.slug and not (flags.sbVerified and sc.verified == false) and not (flags.sbUniversal and sc.isUniversal == false) then
+				local gname = type(sc.game) == "table" and sc.game.name or "Universal"
+				local tag = (sc.verified and "✔ " or "") .. (sc.key and "[KEY] " or "")
+				local title = tostring(sc.title or sc.slug)
+				local b = armedButton(pSB, tag .. title .. "\n" .. gname, title, "https://scriptblox.com/raw/" .. sc.slug)
+				b.Size = UDim2.new(1, 0, 0, 42)
+				b.TextSize = 12
+				b.TextWrapped = true
+				b.TextTruncate = Enum.TextTruncate.AtEnd
+				sbRows[#sbRows + 1] = b
+			end
+		end
+		if #sbRows == 0 then notify("No results") else notify(#sbRows .. " results") end
+	end
+
+	button(pSB, "Search", function() sbSearch(sbBox.Text) end)
+	sbBox.FocusLost:Connect(function(enter) if enter then sbSearch(sbBox.Text) end end)
+	toggle(pSB, "sbVerified", "Verified scripts only")
+	setters.sbVerified(true)
+	toggle(pSB, "sbUniversal", "Universal scripts only")
+	section(pSB, "Results (tap one twice to run it)")
+
 end
 
 -- ===== ALWAYS-ON UTILITY =====
