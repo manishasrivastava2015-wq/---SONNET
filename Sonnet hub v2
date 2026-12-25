@@ -666,6 +666,7 @@ button(pTools, "⏹ Remove Ghost", stopGhost)
 section(pTools, "Checkpoints")
 local cpRows = {}
 local cpCount = 0
+local cpSeen, cpSeenBy = {}, {}
 button(pTools, "📍 Save Checkpoint", function()
 	local root = getRoot() if not root then return end
 	cpCount += 1
@@ -676,12 +677,83 @@ button(pTools, "📍 Save Checkpoint", function()
 end)
 button(pTools, "Delete Last Checkpoint", function()
 	local r = table.remove(cpRows)
-	if r then r:Destroy() end
+	if r then
+		local inst = cpSeenBy[r]
+		if inst then cpSeen[inst] = nil end
+		r:Destroy()
+	end
 end)
 button(pTools, "Clear All Checkpoints", function()
 	for _, r in ipairs(cpRows) do r:Destroy() end
 	cpRows = {}
+	cpSeen, cpSeenBy = {}, {}
 end)
+
+-- Checkpoint detector (finds spawn / checkpoint / stage parts and saves them as teleports)
+do
+	section(pTools, "Checkpoint detector")
+	local WORDS = {"checkpoint", "check point", "stage", "spawn", "savepoint", "save point"}
+	local function looksLikeCheckpoint(inst)
+		if inst:IsA("SpawnLocation") then return true end
+		local n = inst.Name:lower()
+		for _, w in ipairs(WORDS) do
+			if n:find(w, 1, true) then return true end
+		end
+		return false
+	end
+
+	local function addDetected(inst)
+		if cpSeen[inst] or not inst:IsA("BasePart") then return false end
+		cpSeen[inst] = true
+		local cf = inst.CFrame * CFrame.new(0, inst.Size.Y / 2 + 3, 0)
+		local row = button(pTools, "📍 " .. inst.Name:sub(1, 22), function()
+			local r = getRoot() if r then r.CFrame = cf end
+		end)
+		cpRows[#cpRows + 1] = row
+		cpSeenBy[row] = inst
+		return true
+	end
+
+	toggle(pTools, "cpDetect", "Auto-detect checkpoints")
+	local acc2 = 0
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	bind(RS.Heartbeat, function(dt)
+		if not flags.cpDetect then return end
+		acc2 += dt
+		if acc2 < 0.3 then return end
+		acc2 = 0
+		local hum, root = getHum(), getRoot()
+		if not hum or not root or hum.FloorMaterial == Enum.Material.Air then return end
+		rp.FilterDescendantsInstances = {lp.Character}
+		local hit = workspace:Raycast(root.Position, Vector3.new(0, -8, 0), rp)
+		local part = hit and hit.Instance
+		if part and (looksLikeCheckpoint(part) or (part.Parent and part.Parent ~= workspace and looksLikeCheckpoint(part.Parent))) then
+			if addDetected(part) then notify("Checkpoint detected: " .. part.Name:sub(1, 20)) end
+		end
+	end)
+
+	button(pTools, "Scan map for checkpoints", function()
+		local ch = lp.Character
+		local found = {}
+		for _, d in ipairs(workspace:GetDescendants()) do
+			if d:IsA("BasePart") and not cpSeen[d] and looksLikeCheckpoint(d) and not (ch and d:IsDescendantOf(ch)) then
+				found[#found + 1] = d
+				if #found >= 60 then break end
+			end
+		end
+		table.sort(found, function(a, b)
+			local na, nb = tonumber(a.Name:match("%d+")) or 0, tonumber(b.Name:match("%d+")) or 0
+			if na ~= nb then return na < nb end
+			return a.Name < b.Name
+		end)
+		local added = 0
+		for _, d in ipairs(found) do
+			if addDetected(d) then added += 1 end
+		end
+		notify(added > 0 and (added .. " checkpoints found") or "No checkpoints found")
+	end)
+end
 
 -- ===== FUN =====
 section(pFun, "Emotes")
