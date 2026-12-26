@@ -14,10 +14,10 @@ end
 
 local FART_SOUND_ID = "rbxassetid://8430024127" -- change this ID if there is no sound
 local T = {
-	bg = Color3.fromRGB(18, 18, 24), side = Color3.fromRGB(24, 24, 32),
-	item = Color3.fromRGB(32, 32, 42), off = Color3.fromRGB(55, 55, 70),
+	bg = Color3.fromRGB(22, 22, 25), side = Color3.fromRGB(27, 27, 31),
+	item = Color3.fromRGB(35, 35, 40), off = Color3.fromRGB(60, 60, 68),
 	text = Color3.fromRGB(235, 235, 245), dim = Color3.fromRGB(140, 140, 160),
-	accent = Color3.fromRGB(120, 90, 255),
+	accent = Color3.fromRGB(125, 135, 255), accent2 = Color3.fromRGB(175, 195, 255),
 }
 local FONT, BOLD = Enum.Font.GothamMedium, Enum.Font.GothamBold
 local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
@@ -33,6 +33,18 @@ local function new(class, props, parent)
 end
 local function corner(o, r) new("UICorner", {CornerRadius = UDim.new(0, r or 8)}, o) end
 local function acc(o, prop) accents[#accents + 1] = {o, prop} o[prop] = T.accent end
+local grads = {}
+local function accentSeq()
+	return ColorSequence.new({ColorSequenceKeypoint.new(0, T.accent), ColorSequenceKeypoint.new(0.5, T.accent2), ColorSequenceKeypoint.new(1, T.accent)})
+end
+local function grad(o, rot)
+	local g = new("UIGradient", {Color = accentSeq(), Rotation = rot or 0}, o)
+	grads[#grads + 1] = g
+	return g
+end
+local function edge(o)
+	return new("UIStroke", {Color = Color3.new(1, 1, 1), Transparency = 0.92, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, o)
+end
 local function getHum() return lp.Character and lp.Character:FindFirstChildOfClass("Humanoid") end
 local function getRoot() return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") end
 
@@ -48,16 +60,25 @@ for _, getParent in ipairs({
 end
 
 -- Main window
-local main = new("Frame", {Size = UDim2.fromOffset(450, 290), Position = UDim2.new(0.5, -225, 0.5, -145),
+local main = new("Frame", {Size = UDim2.fromOffset(450, 320), Position = UDim2.new(0.5, -225, 0.5, -160),
 	BackgroundColor3 = T.bg, BorderSizePixel = 0, ClipsDescendants = true}, gui)
 corner(main, 12)
-new("UIScale", {Scale = math.min(1, workspace.CurrentCamera.ViewportSize.Y / 340)}, main)
-acc(new("UIStroke", {Thickness = 1.2, Transparency = 0.4}, main), "Color")
+do
+	local sc = math.min(1, workspace.CurrentCamera.ViewportSize.Y / 340) * 1 -- change 1 to resize the hub
+	local us = new("UIScale", {Scale = sc * 0.75}, main)
+	TS:Create(us, TweenInfo.new(0.5, Enum.EasingStyle.Back), {Scale = sc}):Play()
+	new("UIStroke", {Thickness = 1.5, Color = Color3.fromRGB(75, 75, 85)}, main)
+end
 
 local top = new("Frame", {Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = T.side, BorderSizePixel = 0}, main)
-new("TextLabel", {Size = UDim2.new(0, 110, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1,
-	Text = "SONNET HUB", Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = T.text, TextXAlignment = LEFT}, top)
-acc(new("Frame", {Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 2), BorderSizePixel = 0}, main), "BackgroundColor3")
+local titleLbl = new("TextLabel", {Size = UDim2.new(0, 110, 1, 0), Position = UDim2.fromOffset(14, 0), BackgroundTransparency = 1,
+	Text = "🌙 Sonnet Hub", Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = T.text, TextXAlignment = LEFT}, top)
+do
+	titleLbl.TextColor3 = Color3.new(1, 1, 1)
+	grad(titleLbl)
+	grad(new("Frame", {Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 2), BorderSizePixel = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1)}, main))
+end
 
 local function topBtn(txt, x, cb)
 	local b = new("TextButton", {Size = UDim2.fromOffset(28, 24), Position = UDim2.new(1, x, 0, 6),
@@ -91,17 +112,28 @@ do
 end
 
 -- Sidebar + pages
-local side = new("Frame", {Position = UDim2.fromOffset(0, 38), Size = UDim2.new(0, 110, 1, -38), BackgroundColor3 = T.side, BorderSizePixel = 0}, main)
-new("UIListLayout", {Padding = UDim.new(0, 0)}, side)
-new("UIPadding", {PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, side)
-local pagesHolder = new("Frame", {Position = UDim2.fromOffset(110, 38), Size = UDim2.new(1, -110, 1, -38), BackgroundTransparency = 1}, main)
+local tabLbl = new("TextLabel", {Position = UDim2.fromOffset(286, 0), Size = UDim2.new(0, 90, 1, 0), BackgroundTransparency = 1,
+	Text = "", Font = FONT, TextSize = 11, TextColor3 = T.dim, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd}, top)
+local side = new("ScrollingFrame", {Position = UDim2.fromOffset(0, 38), Size = UDim2.new(0, 48, 1, -38), BackgroundColor3 = T.side, BorderSizePixel = 0,
+	ScrollBarThickness = 0, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new()}, main)
+new("UIListLayout", {Padding = UDim.new(0, 3), HorizontalAlignment = Enum.HorizontalAlignment.Center}, side)
+new("UIPadding", {PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6)}, side)
+local pagesHolder = new("Frame", {Position = UDim2.fromOffset(48, 38), Size = UDim2.new(1, -48, 1, -38), BackgroundTransparency = 1}, main)
 
 local tabs = {}
 local function addTab(name)
-	local btn = new("TextButton", {Size = UDim2.new(1, 0, 0, 20), BackgroundColor3 = T.item, BackgroundTransparency = 1,
-		Text = name, Font = FONT, TextSize = 11, TextColor3 = T.dim, TextXAlignment = LEFT, AutoButtonColor = false}, side)
+	local icon, label = name:match("^(%S+)%s+(.*)$")
+	local btn = new("TextButton", {Size = UDim2.fromOffset(32, 28), BackgroundColor3 = T.item, BackgroundTransparency = 1,
+		Text = icon, Font = FONT, TextSize = 14, TextColor3 = T.dim, AutoButtonColor = false}, side)
 	corner(btn, 8)
-	new("UIPadding", {PaddingLeft = UDim.new(0, 8)}, btn)
+	local mark = new("Frame", {Size = UDim2.fromOffset(3, 12), Position = UDim2.new(0, -8, 0.5, -6), BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0, Visible = false}, btn)
+	corner(mark, 2)
+	grad(mark, 90)
+	btn:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+		mark.Visible = btn.BackgroundTransparency < 0.5
+		if mark.Visible then tabLbl.Text = label end
+	end)
 	local page = new("ScrollingFrame", {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0,
 		ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), Visible = false}, pagesHolder)
 	new("UIListLayout", {Padding = UDim.new(0, 6)}, page)
@@ -111,20 +143,21 @@ local function addTab(name)
 		page.Visible = true btn.BackgroundTransparency = 0 btn.TextColor3 = T.text
 	end
 	btn.Activated:Connect(select)
-	tabs[#tabs + 1] = {btn = btn, page = page}
+	tabs[#tabs + 1] = {btn = btn, page = page, name = label}
 	if #tabs == 1 then select() end
 	return page
 end
 
 -- Components
 local function section(page, text)
-	new("TextLabel", {Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = text:upper(),
-		Font = BOLD, TextSize = 10, TextColor3 = T.dim, TextXAlignment = LEFT}, page)
+	grad(new("TextLabel", {Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = "▎" .. text:upper(),
+		Font = BOLD, TextSize = 10, TextColor3 = Color3.new(1, 1, 1), TextXAlignment = LEFT}, page))
 end
 
 local function toggle(page, key, text, cb)
 	local row = new("TextButton", {Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.item, Text = "", AutoButtonColor = false}, page)
 	corner(row, 8)
+	local glow = edge(row)
 	new("TextLabel", {Size = UDim2.new(1, -60, 1, 0), Position = UDim2.fromOffset(10, 0), BackgroundTransparency = 1,
 		Text = text, Font = FONT, TextSize = 13, TextColor3 = T.text, TextXAlignment = LEFT}, row)
 	local pill = new("Frame", {Size = UDim2.fromOffset(36, 18), Position = UDim2.new(1, -46, 0.5, -9), BackgroundColor3 = T.off}, row)
@@ -137,6 +170,7 @@ local function toggle(page, key, text, cb)
 		flags[key] = v
 		TS:Create(knob, TweenInfo.new(0.15), {Position = v and UDim2.fromOffset(20, 2) or UDim2.fromOffset(2, 2)}):Play()
 		TS:Create(pill, TweenInfo.new(0.15), {BackgroundColor3 = v and T.accent or T.off}):Play()
+		TS:Create(glow, TweenInfo.new(0.25), {Color = v and T.accent or Color3.new(1, 1, 1), Transparency = v and 0.3 or 0.92}):Play()
 		if cb then task.spawn(cb, v) end
 	end
 	setters[key] = set
@@ -147,6 +181,7 @@ local function slider(page, key, text, min, max, def, cb)
 	V[key] = def
 	local row = new("Frame", {Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = T.item}, page)
 	corner(row, 8)
+	edge(row)
 	new("TextLabel", {Size = UDim2.new(1, -70, 0, 20), Position = UDim2.fromOffset(10, 4), BackgroundTransparency = 1,
 		Text = text, Font = FONT, TextSize = 13, TextColor3 = T.text, TextXAlignment = LEFT}, row)
 	local val = new("TextLabel", {Size = UDim2.fromOffset(50, 20), Position = UDim2.new(1, -60, 0, 4), BackgroundTransparency = 1,
@@ -194,6 +229,7 @@ local function button(page, text, cb)
 	local b = new("TextButton", {Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.item, Text = text,
 		Font = FONT, TextSize = 13, TextColor3 = T.text, AutoButtonColor = false}, page)
 	corner(b, 8)
+	edge(b)
 	b.Activated:Connect(function()
 		TS:Create(b, TweenInfo.new(0.08), {BackgroundColor3 = T.accent}):Play()
 		task.delay(0.12, function() TS:Create(b, TweenInfo.new(0.2), {BackgroundColor3 = T.item}):Play() end)
@@ -207,6 +243,10 @@ local function notify(text)
 		Text = text, Font = FONT, TextSize = 13, TextColor3 = T.text}, gui)
 	corner(n, 8)
 	new("UIStroke", {Color = T.accent, Thickness = 1}, n)
+	local bar = new("Frame", {Size = UDim2.new(1, -16, 0, 2), Position = UDim2.new(0, 8, 1, -4), BorderSizePixel = 0,
+		BackgroundColor3 = Color3.new(1, 1, 1)}, n)
+	new("UIGradient", {Color = accentSeq()}, bar)
+	TS:Create(bar, TweenInfo.new(2, Enum.EasingStyle.Linear), {Size = UDim2.new(0, 0, 0, 2)}):Play()
 	TS:Create(n, TweenInfo.new(0.25, Enum.EasingStyle.Back), {Position = UDim2.new(0.5, -110, 0, 16)}):Play()
 	task.delay(2, function()
 		TS:Create(n, TweenInfo.new(0.25), {Position = UDim2.new(0.5, -110, 0, -40)}):Play()
@@ -215,6 +255,7 @@ local function notify(text)
 end
 
 -- Tabs (sidebar order)
+local pHome = addTab("🏠 Home")
 local pMove = addTab("🏃 Movement")
 local pGlitch = addTab("⚡ Glitches")
 local pCam = addTab("🎥 Camera")
@@ -224,6 +265,7 @@ local pFun = addTab("🎉 Fun")
 local pGames = addTab("🎮 Games")
 local pSB = addTab("🔎 ScriptBlox")
 local pMine = addTab("📌 My scripts")
+local pAI = addTab("🤖 Sonnet Helper")
 local pMisc = addTab("🎲 Misc")
 local pHub = addTab("⚙ Hub")
 
@@ -715,7 +757,7 @@ do
 	end
 
 	toggle(pTools, "cpDetect", "Auto-detect checkpoints")
-	local acc2 = 0
+	local acc2, lastCp = 0, nil
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	bind(RS.Heartbeat, function(dt)
@@ -730,6 +772,10 @@ do
 		local part = hit and hit.Instance
 		if part and (looksLikeCheckpoint(part) or (part.Parent and part.Parent ~= workspace and looksLikeCheckpoint(part.Parent))) then
 			if addDetected(part) then notify("Checkpoint detected: " .. part.Name:sub(1, 20)) end
+			if part ~= lastCp then
+				lastCp = part
+				if _G.SonnetOnCheckpoint then _G.SonnetOnCheckpoint() end
+			end
 		end
 	end)
 
@@ -868,6 +914,7 @@ button(pMisc, "Change Theme", function()
 	T.accent = themes[ti]
 	for _, a in ipairs(accents) do a[1][a[2]] = T.accent end
 	for k, p in pairs(pills) do if flags[k] then p.BackgroundColor3 = T.accent end end
+	for _, g in ipairs(grads) do g.Color = accentSeq() end
 end)
 button(pMisc, "Reset Character", function() local h = getHum() if h then h.Health = 0 end end)
 button(pMisc, "Rejoin Server", function() game:GetService("TeleportService"):Teleport(game.PlaceId, lp) end)
@@ -1187,6 +1234,290 @@ do
 	end
 end
 
+-- ===== ASSISTANT (detects the game and runs the tasks you type) =====
+do
+	local gameName, jobId, saved, lines = "Unknown game", 0, nil, {}
+	section(pAI, "You are playing")
+	local logLbl
+	local function log(msg)
+		lines[#lines + 1] = "› " .. msg
+		if #lines > 5 then table.remove(lines, 1) end
+		if logLbl then logLbl.Text = table.concat(lines, "\n") end
+	end
+
+	local function tip()
+		local n = gameName:lower()
+		for _, g in ipairs(GAME_SCRIPTS) do
+			local base = (g[1]:gsub("%s*%(unverified%)", "")):lower()
+			if n:find(base, 1, true) then return "The Games tab has a script for this one." end
+		end
+		if n:find("obby", 1, true) or n:find("tower", 1, true) or n:find("parkour", 1, true) then
+			return "Looks like an obby. Try: wall hop, jump 80, save here"
+		end
+		return "Type help to see what I can do."
+	end
+
+	local gameBtn = button(pAI, "Detecting...", function() log(tip()) end)
+	gameBtn.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local WORDS = {{"wall hop", "wallhop"}, {"wallhop", "wallhop"}, {"infinite jump", "inf"}, {"inf jump", "inf"},
+		{"shift lock", "lock"}, {"shiftlock", "lock"}, {"fullbright", "bright"}, {"noclip", "noclip"}, {"bhop", "bhop"},
+		{"esp", "esp"}, {"fly", "fly"}, {"spin", "spin"},
+		{"flight", "fly"}, {"flying", "fly"}, {"float", "fly"}, {"ghost", "noclip"}, {"walk through", "noclip"},
+		{"walk through walls", "noclip"}, {"bunny hop", "bhop"}, {"auto jump", "bhop"}, {"auto bhop", "bhop"},
+		{"light", "bright"}, {"brightness", "bright"}, {"full bright", "bright"}, {"see players", "esp"},
+		{"name tags", "esp"}, {"nametags", "esp"}, {"lock on", "lock"}, {"camera lock", "lock"}, {"rotate", "spin"},
+		{"spin me", "spin"}, {"climb", "climb"}, {"wall climb", "climb"}, {"soft landing", "soft"}, {"ladder", "flick"}}
+
+	local function doTask(t)
+		if t == "help" then
+			return "Commands: speed 50 | jump 100 | fly / stop fly | noclip | esp | wall hop | bhop | lock | light | spin | day | night | save here | go back | goto name | wait 5 | stop all | when checkpoint save here | when respawn speed 50 | forget rules. Separate with commas."
+		end
+		if t == "stop all" or t == "reset" then
+			for _, k in ipairs({"speed", "jump", "inf", "fly", "noclip", "wallhop", "lock", "bright", "bhop", "esp", "spin", "timeLock"}) do
+				setters[k](false)
+			end
+			return "Everything off"
+		end
+		local who = t:match("^goto%s+(.+)") or t:match("go to%s+(.+)") or t:match("teleport to%s+(.+)")
+		if who then
+			local root = getRoot()
+			for _, plr in ipairs(Players:GetPlayers()) do
+				if plr ~= lp and (plr.Name:lower():sub(1, #who) == who or plr.DisplayName:lower():sub(1, #who) == who) then
+					local other = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+					if root and other then
+						root.CFrame = other.CFrame * CFrame.new(0, 0, 3)
+						return "Went to " .. plr.DisplayName
+					end
+				end
+			end
+			return "Can't find " .. who
+		end
+		local secs = tonumber(t:match("^wait%s+(%d+)"))
+		if secs then task.wait(math.min(secs, 60)) return "Waited " .. math.min(secs, 60) .. "s" end
+		local sp = tonumber(t:match("^speed%s+(%d+)"))
+		if sp then sliderSet.speed(sp) setters.speed(true) return "Speed " .. V.speed end
+		local jp = tonumber(t:match("^jump%s+(%d+)"))
+		if jp then sliderSet.jump(jp) setters.jump(true) return "Jump " .. V.jump end
+		local off = t:find("stop", 1, true) or t:find("turn off", 1, true) or t:find("disable", 1, true)
+			or t:find("no more", 1, true) or t:match("^off ") or t:match(" off$")
+		local function has(...)
+			for _, w in ipairs({...}) do
+				if t:find(w, 1, true) then return true end
+			end
+			return false
+		end
+		if off and has("everything", " all") then return doTask("stop all") end
+		local num = tonumber(t:match("%d+"))
+		if num and has("speed", "fast", "run") then sliderSet.speed(num) setters.speed(true) return "Speed " .. V.speed end
+		if num and has("jump") then sliderSet.jump(num) setters.jump(true) return "Jump " .. V.jump end
+		if has("slow", "normal speed") then setters.speed(false) return "Normal speed" end
+		if has("fast", "quick", "speed up") then setters.speed(not off) return off and "Normal speed" or "You're faster now" end
+		if has("high jump", "jump high") then setters.jump(not off) return off and "Normal jump" or "You jump higher now" end
+		if has("through") and has("wall") then setters.noclip(not off) return off and "Walls are solid" or "You can walk through walls" end
+		if has("see", "show") and has("player", "people", "everyone") then setters.esp(not off) return off and "Names hidden" or "Showing players" end
+		if has("dark", "night") then setHour(0) return "Night time" end
+		if has("sunny", "daytime", "morning") then setHour(14) return "Daytime" end
+		for _, w in ipairs(WORDS) do
+			if t:find(w[1], 1, true) then
+				setters[w[2]](not off)
+				return w[1] .. (off and " off" or " on")
+			end
+		end
+		if t:find("speed", 1, true) then setters.speed(not off) return off and "speed off" or "speed on" end
+		if t:find("jump", 1, true) then setters.jump(not off) return off and "high jump off" or "high jump on" end
+		if t == "day" then setHour(14) return "Daytime" end
+		if t == "night" then setHour(0) return "Night time" end
+		if t == "save here" then
+			local root = getRoot()
+			if root then saved = root.CFrame return "Spot saved" end
+		end
+		if t == "go back" then
+			local root = getRoot()
+			if root and saved then root.CFrame = saved return "Back to your spot" end
+			return "Say save here first"
+		end
+		if t == "what game" then return gameName .. ". " .. tip() end
+		return "I don't know '" .. t .. "'. Type help"
+	end
+
+	section(pAI, "Tell me what to do")
+	local input = new("TextBox", {Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = T.item, PlaceholderText = "make me fast and let me fly",
+		PlaceholderColor3 = T.dim, Text = "", Font = FONT, TextSize = 12, TextColor3 = T.text, ClearTextOnFocus = false}, pAI)
+	corner(input, 8)
+	edge(input)
+
+	local onSpawn
+	_G.SonnetOnCheckpoint = nil
+	local function runTasks(text)
+		text = text:lower():gsub(" then ", ","):gsub(" and ", ",")
+		local kind, rule = "cp", text:match("^when .-checkpoint[%s,:]*(.*)$") or text:match("^on checkpoint[%s,:]*(.*)$")
+		if not rule then kind, rule = "spawn", text:match("^when .-respawn[%s,:]*(.*)$") end
+		if rule then
+			rule = rule:gsub("^do ", "")
+			if rule == "" then rule = "save here" end
+			if kind == "cp" then
+				_G.SonnetOnCheckpoint = function() if gui.Parent then runTasks(rule) end end
+				setters.cpDetect(true)
+				log("On each new checkpoint: " .. rule)
+			else
+				onSpawn = rule
+				log("After respawn: " .. rule)
+			end
+			return
+		end
+		if text:find("forget", 1, true) then
+			_G.SonnetOnCheckpoint, onSpawn = nil, nil
+			log("Rules cleared")
+			return
+		end
+		jobId += 1
+		local mine = jobId
+		task.spawn(function()
+			for part in text:gmatch("[^,]+") do
+				if mine ~= jobId or not gui.Parent then return end
+				local t = part:match("^%s*(.-)%s*$")
+				if t ~= "" then log(doTask(t)) end
+			end
+		end)
+	end
+	bind(lp.CharacterAdded, function()
+		task.wait(1.5)
+		if onSpawn then runTasks(onSpawn) end
+	end)
+	button(pAI, "▶ Do it", function() runTasks(input.Text) end)
+	input.FocusLost:Connect(function(enter) if enter then runTasks(input.Text) end end)
+
+	logLbl = new("TextLabel", {Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = T.side, Text = "", Font = FONT, TextSize = 11,
+		TextColor3 = T.text, TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Bottom}, pAI)
+	corner(logLbl, 8)
+	new("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 6)}, logLbl)
+
+	task.spawn(function()
+		local ok, info = pcall(function() return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId) end)
+		gameName = (ok and type(info) == "table" and info.Name) or game.Name
+		gameBtn.Text = "🎮 " .. gameName
+		log(tip())
+		notify("Playing " .. gameName:sub(1, 20))
+	end)
+end
+
+-- ===== HOME DASHBOARD =====
+do
+	local function text(parent, str, x, y, h, size, bold, color)
+		return new("TextLabel", {Position = UDim2.fromOffset(x, y), Size = UDim2.new(1, -x - 4, 0, h), BackgroundTransparency = 1,
+			Text = str, Font = bold and BOLD or FONT, TextSize = size, TextColor3 = color or T.text, TextXAlignment = LEFT,
+			TextTruncate = Enum.TextTruncate.AtEnd}, parent)
+	end
+	local function card(parent, pos, size, tint)
+		local f = new("Frame", {Position = pos, Size = size, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0}, parent)
+		corner(f, 10)
+		edge(f)
+		new("UIGradient", {Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(28, 28, 32), tint or Color3.fromRGB(33, 33, 38))}, f)
+		return f
+	end
+	local function tile(parent, col, y, h, title, cb)
+		local b = new("TextButton", {Position = UDim2.new(col * 0.5, col == 0 and 6 or 2, 0, y), Size = UDim2.new(0.5, -8, 0, h),
+			BackgroundColor3 = T.bg, BackgroundTransparency = 0.25, Text = "", AutoButtonColor = false}, parent)
+		corner(b, 7)
+		text(b, title, 6, 3, 14, 11, true)
+		local val = text(b, "...", 6, h - 17, 14, 10, false, T.dim)
+		if cb then b.Activated:Connect(cb) end
+		return val
+	end
+
+	local hello = new("Frame", {Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1}, pHome)
+	local face = new("ImageLabel", {Size = UDim2.fromOffset(52, 52), BackgroundColor3 = T.item}, hello)
+	corner(face, 10)
+	edge(face)
+	local greet = card(hello, UDim2.fromOffset(58, 0), UDim2.new(1, -58, 1, 0))
+	text(greet, "Hello, " .. lp.DisplayName, 10, 8, 18, 15, true)
+	local sub = text(greet, "@" .. lp.Name, 10, 29, 14, 11, false, T.dim)
+
+	local row = new("Frame", {Size = UDim2.new(1, 0, 0, 146), BackgroundTransparency = 1}, pHome)
+	local server = card(row, UDim2.new(), UDim2.new(0.57, -3, 1, 0), Color3.fromRGB(24, 66, 50))
+	text(server, "Server", 8, 4, 16, 13, true)
+	local vPlayers = tile(server, 0, 24, 36, "Players")
+	local vMax = tile(server, 1, 24, 36, "Max players")
+	local vPing = tile(server, 0, 64, 36, "Latency")
+	local vTime = tile(server, 1, 64, 36, "Hub open for")
+	local vPlace = tile(server, 0, 104, 36, "Place ID")
+	local vJoin = tile(server, 1, 104, 36, "Join script", function()
+		if type(setclipboard) == "function" then
+			setclipboard(string.format('game:GetService("TeleportService"):TeleportToPlaceInstance(%d, "%s", game:GetService("Players").LocalPlayer)', game.PlaceId, game.JobId))
+			notify("Join script copied")
+		else
+			notify("Executor can't copy")
+		end
+	end)
+	vJoin.Text = "Tap to copy"
+	vPlace.Text = tostring(game.PlaceId)
+
+	local exec = card(row, UDim2.new(0.57, 3, 0, 0), UDim2.new(0.43, -3, 0, 46), Color3.fromRGB(90, 30, 36))
+	local okName, execName = pcall(function() return (identifyexecutor()) end)
+	text(exec, okName and tostring(execName) or "Executor", 8, 6, 16, 13, true)
+	text(exec, "Sonnet Hub is running", 8, 24, 14, 10, false, T.dim)
+
+	local friends = card(row, UDim2.new(0.57, 3, 0, 52), UDim2.new(0.43, -3, 0, 94), Color3.fromRGB(80, 64, 20))
+	text(friends, "Friends", 8, 2, 16, 13, true)
+	local fHere = tile(friends, 0, 20, 34, "In server")
+	local fOn = tile(friends, 1, 20, 34, "Online")
+	local fOff = tile(friends, 0, 56, 34, "Offline")
+	local fAll = tile(friends, 1, 56, 34, "All")
+
+	task.spawn(function()
+		local ok, img = pcall(function()
+			return Players:GetUserThumbnailAsync(lp.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+		end)
+		if ok then face.Image = img end
+	end)
+	task.spawn(function()
+		local ok, info = pcall(function() return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId) end)
+		sub.Text = "@" .. lp.Name .. " - " .. ((ok and type(info) == "table" and info.Name) or game.Name)
+	end)
+	task.spawn(function()
+		local okOn, online = pcall(function() return lp:GetFriendsOnline(200) end)
+		local okAll, total = pcall(function()
+			local pages, n = Players:GetFriendsAsync(lp.UserId), 0
+			for _ = 1, 20 do
+				n += #pages:GetCurrentPage()
+				if pages.IsFinished then break end
+				pages:AdvanceToNextPageAsync()
+			end
+			return n
+		end)
+		fOn.Text = okOn and (#online .. " friends") or "n/a"
+		fAll.Text = okAll and (total .. " friends") or "n/a"
+		fOff.Text = (okOn and okAll) and (math.max(total - #online, 0) .. " friends") or "n/a"
+	end)
+	local function countHere()
+		local n = 0
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= lp then
+				local ok, is = pcall(function() return lp:IsFriendsWith(plr.UserId) end)
+				if ok and is then n += 1 end
+			end
+		end
+		fHere.Text = n .. " friends"
+	end
+	task.spawn(countHere)
+	bind(Players.PlayerAdded, countHere)
+	bind(Players.PlayerRemoving, function() task.delay(0.5, countHere) end)
+
+	local started = tick()
+	task.spawn(function()
+		while gui.Parent do
+			vPlayers.Text = #Players:GetPlayers() .. " playing"
+			vMax.Text = Players.MaxPlayers .. " max"
+			local ok, ping = pcall(function() return lp:GetNetworkPing() end)
+			vPing.Text = ok and (math.floor(ping * 1000) .. " ms") or "n/a"
+			local t = math.floor(tick() - started)
+			vTime.Text = string.format("%02d:%02d:%02d", math.floor(t / 3600), math.floor(t / 60) % 60, t % 60)
+			task.wait(1)
+		end
+	end)
+end
+
 -- ===== ALWAYS-ON UTILITY =====
 bind(lp.Idled, function()
 	local vu = game:GetService("VirtualUser")
@@ -1350,7 +1681,7 @@ local box = new("TextBox", {Size = UDim2.fromOffset(150, 22), Position = UDim2.f
 	PlaceholderText = "🔍 Search...", PlaceholderColor3 = T.dim, Text = "", Font = FONT, TextSize = 12,
 	TextColor3 = T.text, ClearTextOnFocus = false}, top)
 corner(box, 6)
-local results = new("ScrollingFrame", {Position = UDim2.fromOffset(110, 38), Size = UDim2.new(1, -110, 1, -38),
+local results = new("ScrollingFrame", {Position = UDim2.fromOffset(48, 38), Size = UDim2.new(1, -48, 1, -38),
 	BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	CanvasSize = UDim2.new(), Visible = false}, main)
 new("UIListLayout", {Padding = UDim.new(0, 6)}, results)
@@ -1388,7 +1719,7 @@ box:GetPropertyChangedSignal("Text"):Connect(function()
 				local name = rowName(r)
 				if name and name:lower():find(q, 1, true) then
 					local b = new("TextButton", {Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = T.item,
-						Text = name .. "  ›  " .. t.btn.Text, Font = FONT, TextSize = 12, TextColor3 = T.text, AutoButtonColor = false}, results)
+						Text = name .. "  ›  " .. t.name, Font = FONT, TextSize = 12, TextColor3 = T.text, AutoButtonColor = false}, results)
 					corner(b, 8)
 					b.Activated:Connect(function() lastPage = t.page box.Text = "" end)
 				end
