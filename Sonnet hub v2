@@ -89,10 +89,18 @@ local function label(page, title)
 	return proxy(page:CreateParagraph({Title = title, Text = " "}), "Text")
 end
 local function makeInput(page, placeholder)
-	local box = {Text = ""}
-	page:CreateInput({Name = placeholder, PlaceholderText = placeholder, CurrentValue = "", Numeric = false, Enter = false,
-		Callback = function(t) box.Text = t end})
-	return box
+	local value = ""
+	local el = page:CreateInput({Name = placeholder, PlaceholderText = placeholder, CurrentValue = "", Numeric = false, Enter = false,
+		Callback = function(t) value = t end})
+	return setmetatable({}, {
+		__index = function(_, k) if k == "Text" then return value end end,
+		__newindex = function(_, k, v)
+			if k == "Text" then
+				value = v
+				pcall(function() el:Set({CurrentValue = v}) end)
+			end
+		end,
+	})
 end
 local function toggle(page, key, text, cb)
 	flags[key] = false
@@ -1016,6 +1024,33 @@ do
 	local nameBox = makeInput(pMine, "Name (optional)")
 	local linkBox = makeInput(pMine, "Paste loadstring or link")
 	local rows = {}
+	local picked, dropdown
+	local function names()
+		local t = {}
+		for i, e in ipairs(list) do
+			if rows[i] then t[#t + 1] = i .. ". " .. e.name end
+		end
+		return t
+	end
+	local function refresh()
+		picked = nil
+		if dropdown then pcall(function() dropdown:Set({Options = names(), CurrentOption = {}}) end) end
+	end
+	dropdown = pMine:CreateDropdown({Name = "Script to remove", Options = {}, CurrentOption = {}, MultipleOptions = false,
+		Callback = function(o)
+			if type(o) == "table" then o = o[1] end
+			picked = o and tonumber(tostring(o):match("^(%d+)%."))
+		end})
+	button(pMine, "Remove selected script", function()
+		local i = picked
+		if not i or not rows[i] then notify("Pick a script first") return end
+		rows[i]:Destroy()
+		table.remove(rows, i)
+		table.remove(list, i)
+		saveList()
+		refresh()
+		notify("Removed")
+	end)
 	local function addRow(entry)
 		local pending = false
 		local b
@@ -1031,15 +1066,8 @@ do
 			runUrl(entry.name, entry.url)
 		end)
 		rows[#rows + 1] = b
+		refresh()
 	end
-	button(pMine, "Remove last script", function()
-		local b = table.remove(rows)
-		if not b then notify("Nothing to remove") return end
-		b:Destroy()
-		table.remove(list)
-		saveList()
-		notify("Removed")
-	end)
 	button(pMine, "Add script", function()
 		local url = parseUrl(linkBox.Text)
 		if not url then notify("Paste a loadstring or a link first") return end
