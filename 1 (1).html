@@ -1,78 +1,287 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090914">
-<title>Sonnet Hub V2 — Official</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090617">
+<title>Sonnet Hub V2</title>
 <style>
-:root{--bg:#090914;--panel:#121225;--panel2:#191932;--text:#f5f4ff;--muted:#aaa8c4;--purple:#9b6cff;--blue:#5c8dff;--line:#292747}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#292052 0,transparent 35%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6}
-a{color:inherit;text-decoration:none}.wrap{width:min(1100px,92%);margin:auto}
-nav{height:72px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;position:sticky;top:0;background:#090914df;backdrop-filter:blur(14px);z-index:5}
-.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.08em}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--blue));display:grid;place-items:center;box-shadow:0 0 24px #8c68ff55}
-.links{display:flex;gap:24px;color:var(--muted);font-size:14px}.links a:hover{color:white}
-.hero{padding:100px 0 76px;text-align:center}.pill{display:inline-flex;gap:8px;align-items:center;border:1px solid #9b6cff55;background:#9b6cff16;color:#d8c7ff;padding:6px 13px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.08em}
-h1{font-size:clamp(42px,8vw,76px);line-height:1.03;letter-spacing:-.055em;margin:22px 0 16px}.gradient{background:linear-gradient(90deg,#c4a5ff,#7ca8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{max-width:650px;margin:0 auto;color:var(--muted);font-size:17px}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px}.btn{padding:12px 19px;border-radius:12px;font-weight:750;font-size:14px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:8px}.primary{background:linear-gradient(110deg,var(--purple),var(--blue));border:0;color:white}.secondary{background:#ffffff08}
-.note{font-size:12px;color:var(--muted);margin-top:15px}
-section{padding:58px 0}.section-head{text-align:center;margin-bottom:28px}.eyebrow{color:#bba3ff;text-transform:uppercase;letter-spacing:.15em;font-size:11px;font-weight:800}.section-head h2{font-size:32px;margin:7px 0}.section-head p{color:var(--muted);margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{background:linear-gradient(145deg,#17172e,#10101e);border:1px solid var(--line);border-radius:18px;padding:22px}.ico{width:40px;height:40px;border-radius:12px;background:#9b6cff20;color:#c4a5ff;display:grid;place-items:center;font-size:20px}.card h3{margin:15px 0 5px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}.code{background:#080811;border:1px solid var(--line);border-radius:14px;padding:18px;overflow-wrap:anywhere;color:#c8c4e7;font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}.copy{margin-top:12px;background:#242044;border:1px solid #5b4a9a;color:white;padding:9px 13px;border-radius:9px;cursor:pointer}
-.warning{border-left:3px solid #e6b65e;padding:12px 14px;background:#e6b65e12;color:#d9c9a8;border-radius:0 10px 10px 0;font-size:13px;margin-top:14px}
-.rating{text-align:center}.stars{font-size:25px;letter-spacing:5px;color:#bca0ff}.rating p{color:var(--muted)}
-.review-form{display:grid;gap:10px;max-width:600px;margin:20px auto 0}.review-form input,.review-form textarea,.review-form select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d0d1b;color:var(--text);font:inherit}.review-form textarea{min-height:90px;resize:vertical}.review-form button{cursor:pointer;border:0}
-.review-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}.review{background:var(--panel);border:1px solid var(--line);padding:15px;border-radius:13px}.review small{color:var(--muted)}
-footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px;text-align:center}
-.login-btn{padding:8px 14px;border:1px solid #7656c8;background:#9b6cff20;color:#eee8ff;border-radius:9px;font:inherit;font-weight:750;cursor:pointer}
-.login-btn:hover{background:#9b6cff38}
-.modal-backdrop{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
-.modal-backdrop.open{display:flex}.login-modal{width:min(420px,100%);background:#15152a;border:1px solid #39315f;border-radius:18px;padding:25px;box-shadow:0 20px 80px #0009}
-.login-modal h2{margin:0 0 8px}.login-modal p{color:var(--muted);font-size:14px}.modal-close{float:right;background:transparent;border:0;color:#c8c4e7;font-size:23px;cursor:pointer}
-@media(max-width:700px){.links{gap:12px;font-size:12px}.links a:nth-child(2){display:none}.hero{padding:76px 0 55px}.grid,.split,.review-list{grid-template-columns:1fr}.section-head h2{font-size:27px}}
+*{box-sizing:border-box}
+body{margin:0;background:#090617;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px;background:linear-gradient(135deg,#171033,#32145a)}
+.logo{font-size:30px;font-weight:bold;color:#d5b8ff}
+.symbols{color:#d8baff;letter-spacing:4px;margin:12px}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:15px}
+button{background:#7544c7;color:white;border:0;padding:12px 17px;border-radius:10px;font-weight:bold;cursor:pointer}
+button:hover{background:#9568e8}
+.secondary{background:#29213c}
+main{max-width:850px;margin:auto;padding:18px}
+.hero,.card{background:linear-gradient(145deg,#17102d,#100b20);border:1px solid #493078;border-radius:16px;padding:22px;margin:18px 0}
+.hero{text-align:center;padding:38px 18px}
+.hero h1{color:#d7baff;font-size:32px}
+.card h2{color:#c9a7ff}
+p{line-height:1.6}
+input,textarea{width:100%;padding:13px;margin:8px 0;background:#0c0918;color:white;border:1px solid #59417c;border-radius:9px}
+textarea{min-height:90px}
+.full{width:100%;margin-top:9px}
+#loaderText{background:#080611;padding:14px;border-radius:9px;overflow-wrap:anywhere;color:#d7c3ff;font-family:monospace}
+#authMessage{color:#d4baff;overflow-wrap:anywhere}
+#userStatus{color:#c9a7ff}
+.review{background:#0e0a1a;padding:12px;border-radius:10px;margin-top:10px}
+footer{text-align:center;padding:25px;color:#9c8eae}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:center;justify-content:center;padding:15px}
+.modal-backdrop.open{display:flex}
+.login-modal{width:100%;max-width:420px;background:#171027;border:1px solid #684a91;border-radius:17px;padding:22px;max-height:90vh;overflow:auto}
+.modal-close{float:right;background:#302342;padding:7px 12px}
+.small{font-size:12px;color:#a99bbd}
 </style>
 </head>
 <body>
-<nav><div class="wrap" style="display:flex;align-items:center;justify-content:space-between"><a class="brand" href="#home"><span class="logo">S</span> SONNET HUB <span style="color:#a994ff">V2</span></a><div class="links"><a href="#features">Features</a><a href="#security">Security</a><a href="#loader">Loader</a><a href="#reviews">Ratings</a><button class="login-btn" type="button" onclick="openLogin()">Log in</button></div></div></nav>
-<main id="home">
-<header class="hero wrap"><div class="pill">✦ COMMUNITY PROJECT · V2</div><h1>Welcome to <span class="gradient">Sonnet Hub</span></h1><p class="sub">A customizable Roblox hub built around useful tools, a clean interface, and script-inspection warnings that help users make informed choices.</p><div class="actions"><a class="btn primary" href="#features">Explore features →</a><a class="btn secondary" href="https://github.com/manishasrivastava2015-wq/---SONNET" target="_blank" rel="noopener">View on GitHub ↗</a></div><div class="note">Independent community project. Not affiliated with Roblox Corporation.</div></header>
-<section id="features"><div class="wrap"><div class="section-head"><div class="eyebrow">What’s inside</div><h2>Hub features</h2><p>Feature descriptions can be updated as the project evolves.</p></div><div class="grid">
-<div class="card"><div class="ico">▦</div><h3>Organized tabs</h3><p>Navigate tools through a structured interface powered by WindUI.</p></div>
-<div class="card"><div class="ico">⚙</div><h3>Customization</h3><p>Adjust available settings and make the hub feel right for your workflow.</p></div>
-<div class="card"><div class="ico">◉</div><h3>Movement & visuals</h3><p>Convenient access to the movement, camera and visual options included in the hub.</p></div>
-<div class="card"><div class="ico">⌕</div><h3>Script tools</h3><p>Browse and inspect script information before deciding what to do.</p></div>
-<div class="card"><div class="ico">▣</div><h3>Practice utilities</h3><p>Includes project utilities such as checkpoint and replay-related tools.</p></div>
-<div class="card"><div class="ico">☷</div><h3>Helper panel</h3><p>Quick access to the Sonnet Helper and other built-in sections.</p></div>
-</div></div></section>
-<section id="security"><div class="wrap split"><div class="card"><div class="eyebrow">User awareness</div><h2>Inspect. Warn. Choose.</h2><p style="color:var(--muted)">Sonnet Hub’s script flow is designed to inspect a script and show a warning before the user chooses whether to continue.</p><div class="warning">A warning is not a guarantee that a script is safe. Inspection can miss hidden, obfuscated, or newly introduced behaviour. Only use scripts from sources you trust.</div></div><div class="card"><div class="eyebrow">Security reminder</div><h2>Stay in control</h2><p style="color:var(--muted)">Read the warning carefully, review the source where possible, and avoid scripts that request unexpected access or contain code you do not understand.</p></div></div></section>
-<section id="loader"><div class="wrap"><div class="section-head"><div class="eyebrow">Project access</div><h2>Sonnet Hub loader</h2><p>Use the project’s published source to verify the current loader.</p></div><div class="code" id="loaderCode">loadstring(game:HttpGet("https://raw.githubusercontent.com/manishasrivastava2015-wq/---SONNET/refs/heads/main/Sonnet%20hub%20v2"))()</div><div style="text-align:center"><button class="copy" onclick="copyLoader()">Copy loader</button><div class="note" id="copyStatus" aria-live="polite"></div><p><a class="btn secondary" href="https://github.com/manishasrivastava2015-wq/---SONNET" target="_blank" rel="noopener">Open source repository ↗</a></p></div></div></section>
-<section id="reviews"><div class="wrap"><div class="section-head"><div class="eyebrow">Community feedback</div><h2>Rate Sonnet Hub</h2><p>Leave feedback about your experience.</p></div><div class="rating"><div class="stars">★★★★★</div><p>Ratings submitted here are saved only in this browser. A shared public rating system needs a database or form backend.</p></div><form class="review-form" id="reviewForm"><input id="reviewName" maxlength="35" placeholder="Display name (optional)"><select id="reviewScore" aria-label="Rating"><option value="5">★★★★★ — 5/5</option><option value="4">★★★★☆ — 4/5</option><option value="3">★★★☆☆ — 3/5</option><option value="2">★★☆☆☆ — 2/5</option><option value="1">★☆☆☆☆ — 1/5</option></select><textarea id="reviewText" maxlength="500" placeholder="What do you think of Sonnet Hub?" required></textarea><button class="btn primary" type="submit">Submit review</button></form><div class="review-list" id="reviewList"></div></div></section>
+
+<header>
+ <div class="logo">✦ SONNET HUB V2 ✦</div>
+ <div class="symbols">★☆✦✧♡♥✿❀⚡♛</div>
+ <p>「 Your Hub • Your Experience 」</p>
+</header>
+
+<nav>
+ <button onclick="openLogin()">♛ Login</button>
+ <button class="secondary" onclick="goTo('features')">✦ Features</button>
+ <button class="secondary" onclick="goTo('reviews')">♡ Reviews</button>
+</nav>
+
+<main>
+<section class="hero">
+ <div class="symbols">『 ✧ ⚡ ✧ 』</div>
+ <h1>Welcome to Sonnet Hub</h1>
+ <p>Explore Sonnet Hub V2 and discover its features.</p>
+ <button onclick="openLogin()">Get Started ➜</button>
+</section>
+
+<section class="card" id="features">
+ <h2>✦ Features</h2>
+ <p>✓ Simple interface</p>
+ <p>✓ Google authentication</p>
+ <p>✓ Email login and registration</p>
+ <p>✓ Community reviews</p>
+ <p>✓ Mobile-friendly design</p>
+</section>
+
+<section class="card">
+ <h2>⚡ Loader</h2>
+ <p>Copy your project loader text:</p>
+ <div id="loaderText">loadstring(game:HttpGet("https://raw.githubusercontent.com/manishasrivastava2015-wq/---SONNET/main/Sonnet%20hub%20v2"))()</div>
+ <button class="full" onclick="copyLoader()">Copy Loader ➜</button>
+</section>
+
+<section class="card">
+ <h2>♛ Account</h2>
+ <p id="userStatus">Checking account...</p>
+ <button onclick="openLogin()">Login / Sign Up</button>
+ <button class="secondary" onclick="logoutUser()">Logout</button>
+</section>
+
+<section class="card" id="reviews">
+ <h2>♡ Community Reviews</h2>
+ <form id="reviewForm">
+  <input id="reviewName" maxlength="35" placeholder="Your display name" required>
+  <textarea id="reviewText" maxlength="300" placeholder="Write a review..." required></textarea>
+  <button type="submit">Submit Review</button>
+ </form>
+ <div id="reviewList"></div>
+ <p class="small">Reviews are stored in this browser only.</p>
+</section>
 </main>
-<footer><div class="wrap">SONNET HUB V2 · Community project · Built with care<br>Use scripts responsibly and follow the rules of the games and platforms you use.</div></footer>
-<div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle" onclick="if(event.target===this)closeLogin()">
-  <div class="login-modal">
-    <button class="modal-close" type="button" aria-label="Close login window" onclick="closeLogin()">×</button>
-<div class="eyebrow">Member access</div>
-<h2 id="loginTitle">Sonnet Hub Login</h2>
-  </div>
-<button class="btn primary" type="button" onclick="googleLogin()">Continue with Google</button>
 
-<p>Or sign in with email</p>
-<input id="email" type="email" placeholder="Email address">
-<input id="password" type="password" placeholder="Password">
+<footer>★☆✦ SONNET HUB V2 ✦☆★</footer>
 
-<button class="btn primary" type="button" onclick="emailLogin()">Sign in</button>
-<button class="btn" type="button" onclick="registerUser()">Create account</button>
-
-<p id="authMessage"></p>
+<div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeLogin()">
+ <div class="login-modal">
+  <button class="modal-close" onclick="closeLogin()">×</button>
+  <div class="symbols">★☆✦♛✧</div>
+  <h2>Sonnet Hub Login</h2>
+  <button class="full" onclick="googleLogin()">Continue with Google</button>
+  <p style="text-align:center">— OR —</p>
+  <input id="email" type="email" placeholder="Email address" autocomplete="email">
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+  <button class="full" onclick="emailLogin()">Login with Email</button>
+  <button class="full secondary" onclick="registerUser()">Create Account</button>
+  <button class="full secondary" onclick="resetPassword()">Reset Password</button>
+  <p id="authMessage" aria-live="polite"></p>
+  <p class="small">Your password is handled by Firebase Authentication.</p>
+ </div>
 </div>
+
 <script>
-function openLogin(){document.getElementById('loginModal').classList.add('open');}
-function closeLogin(){document.getElementById('loginModal').classList.remove('open');}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin();});
-function copyLoader(){const s=document.getElementById('loaderCode').innerText;const status=document.getElementById('copyStatus');if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(s).then(()=>status.textContent='Loader copied.').catch(()=>status.textContent='Copy was blocked by the browser.');}else{status.textContent='Select and copy the loader text manually.';}}
-const form=document.getElementById('reviewForm'),list=document.getElementById('reviewList');
-function showReviews(){list.innerHTML='';let items=[];try{items=JSON.parse(localStorage.getItem('sonnetReviews')||'[]')}catch(e){}items.slice().reverse().forEach(r=>{const el=document.createElement('article');el.className='review';const name=document.createElement('strong');name.textContent=r.name||'Guest';const stars=document.createElement('div');stars.className='stars';stars.style.fontSize='16px';stars.textContent='★'.repeat(r.score)+'☆'.repeat(5-r.score);const p=document.createElement('p');p.textContent=r.text;const small=document.createElement('small');small.textContent=r.date;el.append(name,stars,p,small);list.append(el);});}
-form.addEventListener('submit',e=>{e.preventDefault();let items=[];try{items=JSON.parse(localStorage.getItem('sonnetReviews')||'[]')}catch(e){}items.push({name:document.getElementById('reviewName').value.trim(),score:Number(document.getElementById('reviewScore').value),text:document.getElementById('reviewText').value.trim(),date:new Date().toLocaleDateString()});localStorage.setItem('sonnetReviews',JSON.stringify(items.slice(-30)));form.reset();showReviews();});showReviews();
+/* Load Firebase libraries before starting the app */
 </script>
-</body></html>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyDbJktdyEIQ0y-QlF11z7h3Av1cRFc2wts",
+ authDomain:"sonnet-hub.firebaseapp.com",
+ projectId:"sonnet-hub",
+ storageBucket:"sonnet-hub.firebasestorage.app",
+ messagingSenderId:"421522191946",
+ appId:"1:421522191946:web:db0b91ab77e6081b8558b3",
+ measurementId:"G-GTJDQK56GC"
+};
+
+let auth=null;
+
+function showMessage(message){
+ document.getElementById("authMessage").textContent=message;
+}
+
+function goTo(id){
+ document.getElementById(id).scrollIntoView({behavior:"smooth"});
+}
+function openLogin(){
+ document.getElementById("loginModal").classList.add("open");
+}
+function closeLogin(){
+ document.getElementById("loginModal").classList.remove("open");
+}
+
+function friendlyError(error){
+ const messages={
+ "auth/invalid-email":"Enter a valid email address.",
+ "auth/user-not-found":"No account found.",
+ "auth/wrong-password":"Incorrect password.",
+ "auth/invalid-credential":"Incorrect email or password.",
+ "auth/email-already-in-use":"This email already has an account.",
+ "auth/weak-password":"Choose a stronger password.",
+ "auth/unauthorized-domain":"Add your website domain in Firebase Authorized domains.",
+ "auth/operation-not-allowed":"Enable this login method in Firebase.",
+ "auth/popup-closed-by-user":"Google login was closed.",
+ "auth/network-request-failed":"Check your internet connection."
+ };
+ showMessage(messages[error.code]||"Error: "+error.message);
+}
+
+function getEmail(){return document.getElementById("email").value.trim()}
+function getPassword(){return document.getElementById("password").value}
+
+async function googleLogin(){
+ if(!auth)return showMessage("Firebase is not ready. Refresh the page.");
+ try{
+  const provider=new firebase.auth.GoogleAuthProvider();
+  await auth.signInWithPopup(provider);
+  closeLogin();
+ }catch(error){friendlyError(error)}
+}
+
+async function emailLogin(){
+ if(!auth)return showMessage("Firebase is not ready. Refresh the page.");
+ const email=getEmail(),password=getPassword();
+ if(!email||!password)return showMessage("Enter email and password.");
+ try{
+  await auth.signInWithEmailAndPassword(email,password);
+  closeLogin();
+ }catch(error){friendlyError(error)}
+}
+
+async function registerUser(){
+ if(!auth)return showMessage("Firebase is not ready. Refresh the page.");
+ const email=getEmail(),password=getPassword();
+ if(!email||!password)return showMessage("Enter email and password.");
+ try{
+  await auth.createUserWithEmailAndPassword(email,password);
+  closeLogin();
+ }catch(error){friendlyError(error)}
+}
+
+async function resetPassword(){
+ if(!auth)return showMessage("Firebase is not ready. Refresh the page.");
+ const email=getEmail();
+ if(!email)return showMessage("Enter your email first.");
+ try{
+  await auth.sendPasswordResetEmail(email);
+  showMessage("Password reset email sent.");
+ }catch(error){friendlyError(error)}
+}
+
+async function logoutUser(){
+ if(!auth)return;
+ try{await auth.signOut()}
+ catch(error){friendlyError(error)}
+}
+
+function copyLoader(){
+ const text=document.getElementById("loaderText").textContent;
+ if(navigator.clipboard&&window.isSecureContext){
+  navigator.clipboard.writeText(text)
+   .then(()=>alert("Copied!"))
+   .catch(()=>alert("Copy failed. Copy the text manually."));
+ }else{alert("Copy the text manually.")}
+}
+
+/* Firebase initialization */
+function startFirebase(){
+ if(typeof firebase==="undefined"){
+  showMessage("Firebase library did not load. Check internet connection or SDK access.");
+  document.getElementById("userStatus").textContent="Firebase unavailable.";
+  return;
+ }
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();
+  auth.onAuthStateChanged(user=>{
+   document.getElementById("userStatus").textContent=
+    user?"Logged in as: "+(user.email||user.displayName||"Member")
+        :"You are not logged in.";
+  });
+ }catch(error){
+  showMessage("Firebase setup error: "+error.message);
+  document.getElementById("userStatus").textContent="Firebase setup error.";
+ }
+}
+
+/* Reviews */
+const form=document.getElementById("reviewForm");
+const reviewList=document.getElementById("reviewList");
+
+function showReviews(){
+ reviewList.replaceChildren();
+ let reviews=[];
+ try{reviews=JSON.parse(localStorage.getItem("sonnetReviews")||"[]")}
+ catch(error){reviews=[]}
+ reviews.forEach(review=>{
+  const item=document.createElement("div");
+  item.className="review";
+  const name=document.createElement("strong");
+  name.textContent=review.name;
+  const message=document.createElement("p");
+  message.textContent=review.text;
+  item.append(name,message);
+  reviewList.appendChild(item);
+ });
+}
+
+form.addEventListener("submit",event=>{
+ event.preventDefault();
+ const name=document.getElementById("reviewName").value.trim();
+ const text=document.getElementById("reviewText").value.trim();
+ if(!name||!text)return;
+ let reviews=[];
+ try{reviews=JSON.parse(localStorage.getItem("sonnetReviews")||"[]")}
+ catch(error){reviews=[]}
+ reviews.unshift({name,text});
+ localStorage.setItem("sonnetReviews",JSON.stringify(reviews.slice(0,30)));
+ form.reset();
+ showReviews();
+});
+
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape")closeLogin();
+});
+
+showReviews();
+startFirebase();
+</script>
+
+</body>
+</html>
