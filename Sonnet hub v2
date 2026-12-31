@@ -1455,6 +1455,391 @@ bind(Players.PlayerRemoving, function(p)
 end)
 refreshPlayers()
 
+-- ===== BUILD TOOLS (local only: only you see the blocks) =====
+do
+	local folder = new("Folder", {Name = "SonnetBuilds"}, workspace)
+	gui.Destroying:Connect(function() folder:Destroy() end)
+	local modes, mode = {"Place", "Delete", "Paint", "Grow", "Shrink"}, 1
+	local colors = {Color3.fromRGB(235, 80, 80), Color3.fromRGB(80, 160, 255), Color3.fromRGB(90, 210, 120),
+		Color3.fromRGB(255, 200, 70), Color3.fromRGB(170, 110, 255), Color3.fromRGB(240, 240, 240)}
+	local color = 1
+
+	section(pTools, "Build tools (only you see them)")
+	toggle(pTools, "build", "Build mode (tap to use)")
+	slider(pTools, "blockSize", "Block size", 1, 16, 4)
+	button(pTools, "Tool: Place", function(b)
+		mode = mode % #modes + 1
+		b.Text = "Tool: " .. modes[mode]
+	end)
+	button(pTools, "Next color", function()
+		color = color % #colors + 1
+		notify("Color " .. color .. " of " .. #colors)
+	end)
+	button(pTools, "Undo last block", function()
+		local kids = folder:GetChildren()
+		if #kids > 0 then kids[#kids]:Destroy() end
+	end)
+	button(pTools, "Clear my blocks", function() folder:ClearAllChildren() end)
+
+	local function use(pos)
+		if not flags.build then return end
+		local ray = workspace.CurrentCamera:ScreenPointToRay(pos.X, pos.Y)
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = {lp.Character}
+		local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, rp)
+		if not hit then return end
+		local part, current = hit.Instance, modes[mode]
+		if current == "Place" then
+			local s = V.blockSize
+			new("Part", {Size = Vector3.new(s, s, s), Anchored = true, Color = colors[color], Material = Enum.Material.SmoothPlastic,
+				Position = hit.Position + hit.Normal * (s / 2)}, folder)
+		elseif part.Parent ~= folder then
+			notify("Only your own blocks can be edited")
+		elseif current == "Delete" then
+			part:Destroy()
+		elseif current == "Paint" then
+			part.Color = colors[color]
+		elseif current == "Grow" then
+			part.Size += Vector3.one
+		elseif current == "Shrink" then
+			part.Size = Vector3.new(math.max(1, part.Size.X - 1), math.max(1, part.Size.Y - 1), math.max(1, part.Size.Z - 1))
+		end
+	end
+	bind(UIS.TouchTapInWorld, function(pos, processed)
+		if not processed then use(pos) end
+	end)
+	bind(UIS.InputBegan, function(i, processed)
+		if not processed and i.UserInputType == Enum.UserInputType.MouseButton1 and not UIS.TouchEnabled then
+			use(i.Position)
+		end
+	end)
+end
+
+-- ===== EXTRAS: fireworks, FPS boost, coordinates, server hop =====
+do
+	local function firework()
+		local root = getRoot()
+		if not root then return end
+		local start = root.Position + Vector3.new(math.random(-25, 25), 0, math.random(-25, 25))
+		local top = start + Vector3.new(0, math.random(35, 55), 0)
+		local function spark(pos, size, color)
+			local p = new("Part", {Size = Vector3.new(size, size, size), Position = pos, Anchored = true, CanCollide = false,
+				CanQuery = false, CanTouch = false, Material = Enum.Material.Neon, Color = color, Shape = Enum.PartType.Ball}, workspace)
+			Debris:AddItem(p, 3)
+			return p
+		end
+		local color = Color3.fromHSV(math.random(), 0.8, 1)
+		local rocket = spark(start, 1, color)
+		TS:Create(rocket, TweenInfo.new(0.8), {Position = top}):Play()
+		task.delay(0.8, function()
+			rocket:Destroy()
+			for _ = 1, 40 do
+				local dir = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5)
+				if dir.Magnitude > 0 then
+					local bit = spark(top, 0.8, color)
+					TS:Create(bit, TweenInfo.new(1.4, Enum.EasingStyle.Quad),
+						{Position = top + dir.Unit * 18, Transparency = 1}):Play()
+				end
+			end
+		end)
+	end
+	section(pFun, "Fireworks (only you see them)")
+	button(pFun, "Launch firework", firework)
+	button(pFun, "Firework show", function()
+		for _ = 1, 8 do
+			if not gui.Parent then break end
+			firework()
+			task.wait(0.45)
+		end
+	end)
+
+	section(pVis, "Performance")
+	local oldShadows, oldEffects
+	toggle(pVis, "fps", "FPS boost", function(v)
+		if v then
+			oldShadows, oldEffects = Lighting.GlobalShadows, {}
+			Lighting.GlobalShadows = false
+			for _, e in ipairs(Lighting:GetChildren()) do
+				if e:IsA("PostEffect") and e.Enabled then
+					e.Enabled = false
+					oldEffects[#oldEffects + 1] = e
+				end
+			end
+		elseif oldEffects then
+			Lighting.GlobalShadows = oldShadows
+			for _, e in ipairs(oldEffects) do e.Enabled = true end
+			oldEffects = nil
+		end
+	end)
+
+	local coords = new("TextLabel", {Size = UDim2.fromOffset(190, 24), Position = UDim2.new(0, 12, 1, -36), Visible = false,
+		BackgroundColor3 = Color3.fromRGB(24, 22, 36), TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold,
+		TextSize = 12, Text = ""}, gui)
+	corner(coords, 8)
+	section(pTools, "Position")
+	toggle(pTools, "coords", "Show coordinates", function(v) coords.Visible = v end)
+	bind(RS.Heartbeat, function()
+		local root = flags.coords and getRoot()
+		if root then
+			local p = root.Position
+			coords.Text = string.format("X %.0f   Y %.0f   Z %.0f", p.X, p.Y, p.Z)
+		end
+	end)
+
+	section(pMisc, "Servers")
+	button(pMisc, "Server hop", function()
+		notify("Looking for another server...")
+		local ok, data = pcall(function()
+			return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"))
+		end)
+		if ok and data and data.data then
+			for _, sv in ipairs(data.data) do
+				if sv.id ~= game.JobId and sv.playing < sv.maxPlayers then
+					game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, sv.id, lp)
+					return
+				end
+			end
+		end
+		notify("No other server found")
+	end)
+end
+
+-- ===== EVENTS: countdown + greeting (uses each player's own clock) =====
+do
+	local EVENTS = {
+		{month = 1, day = 1, name = "New Year", hello = "Happy New Year", icon = "🎆"},
+		{month = 2, day = 14, name = "Valentine's Day", hello = "Happy Valentine's Day", icon = "💖"},
+		{month = 10, day = 31, name = "Halloween", hello = "Happy Halloween", icon = "🎃"},
+		{month = 12, day = 25, name = "Christmas", hello = "Merry Christmas", icon = "🎄"},
+		-- Hindu festivals: 2027 dates (they move every year)
+		{year = 2027, month = 1, day = 15, name = "Makar Sankranti", hello = "Happy Makar Sankranti", icon = "🪁"},
+		{year = 2027, month = 2, day = 11, name = "Vasant Panchami", hello = "Happy Vasant Panchami", icon = "🌼"},
+		{year = 2027, month = 3, day = 6, name = "Maha Shivratri", hello = "Happy Maha Shivratri", icon = "🔱"},
+		{year = 2027, month = 3, day = 22, name = "Holi", hello = "Happy Holi", icon = "🎨"},
+		{year = 2027, month = 4, day = 15, name = "Ram Navami", hello = "Happy Ram Navami", icon = "🏹"},
+		{year = 2027, month = 8, day = 17, name = "Raksha Bandhan", hello = "Happy Raksha Bandhan", icon = "🎀"},
+		{year = 2027, month = 8, day = 25, name = "Janmashtami", hello = "Happy Janmashtami", icon = "🦚"},
+		{year = 2027, month = 9, day = 4, name = "Ganesh Chaturthi", hello = "Happy Ganesh Chaturthi", icon = "🐘"},
+		{year = 2027, month = 9, day = 30, name = "Navratri", hello = "Happy Navratri", icon = "🌺"},
+		{year = 2027, month = 10, day = 9, name = "Dussehra", hello = "Happy Dussehra", icon = "✨"},
+		{year = 2027, month = 10, day = 29, name = "Diwali", hello = "Happy Diwali", icon = "🪔"},
+	}
+	local banner = new("TextLabel", {Size = UDim2.fromOffset(280, 32), Position = UDim2.new(0.5, -140, 0, 6),
+		BackgroundColor3 = Color3.fromRGB(24, 22, 36), Font = Enum.Font.GothamBold, TextSize = 14,
+		TextColor3 = Color3.new(1, 1, 1), Text = "", Active = true}, gui)
+	corner(banner, 10)
+
+	local function confetti()
+		for _ = 1, 60 do
+			local bit = new("Frame", {Size = UDim2.fromOffset(8, 12), Position = UDim2.new(math.random(), 0, 0, -20),
+				BackgroundColor3 = Color3.fromHSV(math.random(), 0.8, 1), BorderSizePixel = 0, Rotation = math.random(0, 360)}, gui)
+			local t = 2 + math.random() * 2
+			TS:Create(bit, TweenInfo.new(t, Enum.EasingStyle.Linear),
+				{Position = UDim2.new(bit.Position.X.Scale, math.random(-60, 60), 1, 20), Rotation = bit.Rotation + 360}):Play()
+			Debris:AddItem(bit, t)
+		end
+	end
+
+	section(pHub, "Events")
+	toggle(pHub, "hideBanner", "Hide event banner", function(v) banner.Visible = not v end)
+
+	task.spawn(function()
+		local greeted
+		while gui.Parent do
+			local now = os.time()
+			local today = os.date("*t", now)
+			local current, nextEvent, nextTime
+			for _, e in ipairs(EVENTS) do
+				if e.month == today.month and e.day == today.day and (not e.year or e.year == today.year) then current = e end
+				local at = os.time({year = e.year or today.year, month = e.month, day = e.day, hour = 0, min = 0, sec = 0})
+				if at <= now and not e.year then
+					at = os.time({year = today.year + 1, month = e.month, day = e.day, hour = 0, min = 0, sec = 0})
+				end
+				if at > now and (not nextTime or at < nextTime) then nextEvent, nextTime = e, at end
+			end
+			if current then
+				local text = current.icon .. " " .. current.hello
+				if current.name == "New Year" then text = text .. " " .. today.year end
+				banner.Text = text .. "! " .. current.icon
+				if greeted ~= text then
+					greeted = text
+					notify(text .. "!")
+					if not flags.hideBanner then confetti() end
+				end
+			else
+				local left = nextTime - now
+				banner.Text = string.format("%s %s in %dd %02d:%02d:%02d", nextEvent.icon, nextEvent.name,
+					math.floor(left / 86400), math.floor(left / 3600) % 24, math.floor(left / 60) % 60, left % 60)
+			end
+			task.wait(1)
+		end
+	end)
+end
+
+-- ===== EXTRAS + OWNER TAB =====
+do
+	local canFile = type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
+	local function readJson(name)
+		if canFile and isfile(name) then
+			local ok, d = pcall(function() return HttpService:JSONDecode(readfile(name)) end)
+			if ok and type(d) == "table" then return d end
+		end
+		return {}
+	end
+	local function writeJson(name, data)
+		if not canFile then notify("Executor can't save files") return false end
+		return (pcall(function() writefile(name, HttpService:JSONEncode(data)) end))
+	end
+
+	local function burst()
+		local root = getRoot()
+		if not root then return end
+		local p = new("Part", {Anchored = true, CanCollide = false, Transparency = 1, Size = Vector3.one,
+			Position = root.Position + Vector3.new(math.random(-30, 30), math.random(20, 40), math.random(-30, 30))}, workspace)
+		local e = new("ParticleEmitter", {Color = ColorSequence.new(Color3.fromHSV(math.random(), 1, 1)), LightEmission = 1,
+			Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(15, 30), SpreadAngle = Vector2.new(180, 180),
+			Size = NumberSequence.new(1.2, 0), Drag = 2, Rate = 0}, p)
+		task.defer(function() e:Emit(80) end)
+		Debris:AddItem(p, 3)
+	end
+	local function show(n)
+		task.spawn(function()
+			for _ = 1, n do
+				if not gui.Parent then return end
+				burst()
+				task.wait(0.3)
+			end
+		end)
+	end
+
+	section(pFun, "Fireworks (only you see them)")
+	button(pFun, "Fireworks", function() show(10) end)
+
+	section(pTools, "Extras")
+	local saved, hidden = nil, {}
+	toggle(pTools, "fps", "FPS boost", function(v)
+		if v then
+			saved = Lighting.GlobalShadows
+			Lighting.GlobalShadows = false
+			local all = workspace:GetDescendants()
+			for _, x in ipairs(Lighting:GetChildren()) do all[#all + 1] = x end
+			for _, x in ipairs(all) do
+				if (x:IsA("ParticleEmitter") or x:IsA("Trail") or x:IsA("PostEffect")) and x.Enabled then
+					x.Enabled = false
+					hidden[#hidden + 1] = x
+				end
+			end
+		elseif saved ~= nil then
+			Lighting.GlobalShadows = saved
+			for _, x in ipairs(hidden) do pcall(function() x.Enabled = true end) end
+			hidden, saved = {}, nil
+		end
+	end)
+
+	local coords = new("TextLabel", {Size = UDim2.fromOffset(200, 24), Position = UDim2.new(0, 12, 1, -40), Visible = false,
+		BackgroundColor3 = Color3.fromRGB(20, 20, 26), TextColor3 = Color3.new(1, 1, 1), Font = BOLD, TextSize = 12, Text = ""}, gui)
+	corner(coords, 8)
+	toggle(pTools, "coords", "Coordinates", function(v) coords.Visible = v end)
+	bind(RS.Heartbeat, function()
+		local root = flags.coords and getRoot()
+		if root then
+			local p = root.Position
+			coords.Text = string.format("X %d  Y %d  Z %d", p.X, p.Y, p.Z)
+		end
+	end)
+
+	local TIMES = "SonnetHub_times.json"
+	button(pTools, "Save run time", function()
+		local t = timerNow()
+		if t <= 0 then notify("Start the stage timer first") return end
+		local data, key = readJson(TIMES), tostring(game.PlaceId)
+		if not data[key] or t < data[key] then
+			data[key] = t
+			if writeJson(TIMES, data) then notify("New best: " .. fmt(t)) end
+		else
+			notify("Best is still " .. fmt(data[key]))
+		end
+	end)
+
+	local BUILDS = "SonnetHub_build_" .. game.PlaceId .. ".json"
+	button(pTools, "Save my build", function()
+		local folder = workspace:FindFirstChild("SonnetBuilds")
+		local data = {}
+		for _, p in ipairs(folder and folder:GetChildren() or {}) do
+			data[#data + 1] = {p.Position.X, p.Position.Y, p.Position.Z, p.Size.X, p.Size.Y, p.Size.Z, p.Color.R, p.Color.G, p.Color.B}
+		end
+		if #data == 0 then notify("Nothing to save") return end
+		if writeJson(BUILDS, data) then notify("Saved " .. #data .. " blocks") end
+	end)
+	button(pTools, "Load my build", function()
+		local folder = workspace:FindFirstChild("SonnetBuilds")
+		local data = readJson(BUILDS)
+		if not folder or #data == 0 then notify("No saved build for this game") return end
+		folder:ClearAllChildren()
+		for _, d in ipairs(data) do
+			new("Part", {Anchored = true, Material = Enum.Material.SmoothPlastic, Size = Vector3.new(d[4], d[5], d[6]),
+				Position = Vector3.new(d[1], d[2], d[3]), Color = Color3.new(d[7], d[8], d[9])}, folder)
+		end
+		notify("Loaded " .. #data .. " blocks")
+	end)
+
+	button(pMisc, "Server hop", function()
+		notify("Finding a server...")
+		local ok, data = pcall(function()
+			return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"))
+		end)
+		if ok and data and data.data then
+			for _, sv in ipairs(data.data) do
+				if sv.id ~= game.JobId and sv.playing and sv.playing < sv.maxPlayers then
+					game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, sv.id, lp)
+					return
+				end
+			end
+		end
+		notify("No other server found")
+	end)
+
+	-- Owner tab: stores a fingerprint of the password, not the password itself
+	local OWNER_HASH = 3149439370
+	local function hash(text)
+		local h = 5381
+		for i = 1, #text do h = (h * 33 + text:byte(i)) % 4294967296 end
+		return h
+	end
+	local pOwner = addTab("Owner", "lock")
+	section(pOwner, "Owner only")
+	local pass = makeInput(pOwner, "Password")
+	local unlocked = false
+	button(pOwner, "Unlock", function()
+		if unlocked then notify("Already unlocked") return end
+		if hash(pass.Text) ~= OWNER_HASH then notify("Wrong password") return end
+		unlocked = true
+		pass.Text = ""
+		section(pOwner, "Welcome, owner")
+		button(pOwner, "Big fireworks show", function() show(40) end)
+		button(pOwner, "Copy hub loadstring", function()
+			if type(setclipboard) == "function" then
+				setclipboard('loadstring(game:HttpGet("https://raw.githubusercontent.com/manishasrivastava2015-wq/---SONNET/refs/heads/main/Sonnet%20hub%20v2"))()')
+				notify("Copied")
+			else
+				notify("Executor can't copy")
+			end
+		end)
+		button(pOwner, "Owner preset (fast, high jump, fly)", function()
+			sliderSet.speed(80)
+			sliderSet.jump(150)
+			setters.speed(true)
+			setters.jump(true)
+			setters.fly(true)
+		end)
+		button(pOwner, "Turn everything off", function()
+			for _, set in pairs(setters) do pcall(set, false) end
+		end)
+		notify("Owner tab unlocked")
+	end)
+end
+
 -- ===== UNLOAD =====
 local function unload()
 	if swapModel then pcall(restoreRig) end
@@ -1473,4 +1858,4 @@ pcall(function() pHub:BuildThemeSection() end)
 
 task.delay(0.3, function() setters.quick(true) end)
 task.delay(0.6, function() loadSettings(true) end)
-notify("Sonnet Hub loaded")
+notify("Sonnet Hub loading")
