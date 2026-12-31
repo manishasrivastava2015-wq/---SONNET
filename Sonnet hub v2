@@ -59,45 +59,51 @@ for _, getParent in ipairs({
 	if ok and p and pcall(function() gui.Parent = p end) and gui.Parent then break end
 end
 
--- ===== UI: Luna Interface Suite by Nebula Softworks =====
-local Luna = loadstring(game:HttpGet("https://raw.githubusercontent.com/Nebula-Softworks/Luna-Interface-Suite/main/source.lua", true))()
-local Window = Luna:CreateWindow({Name = "Sonnet Hub", Subtitle = nil, LogoID = nil, LoadingEnabled = true,
-	LoadingTitle = "Sonnet Hub", LoadingSubtitle = "Using Luna Interface Suite",
-	ConfigSettings = {RootFolder = nil, ConfigFolder = "SonnetHub"}, KeySystem = false})
-Window:CreateHomeTab({SupportedExecutors = {"Delta", "Codex"}, DiscordInvite = "", Icon = 1})
+-- ===== UI: WindUI by Footagesus =====
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+local Window = WindUI:CreateWindow({Title = "Sonnet Hub", Icon = "moon", Author = "Universal hub", Folder = "SonnetHub",
+	Size = UDim2.fromOffset(580, 420), Theme = "Dark", Transparent = true, SideBarWidth = 170, ToggleKey = Enum.KeyCode.K})
 
-local function addTab(name, icon)
-	return Window:CreateTab({Name = name, Icon = icon, ImageSource = "Material", ShowTitle = true})
+-- show errors on screen instead of stopping at the first one
+local errBox
+local function safe(what, fn)
+	local ok, res = pcall(fn)
+	if ok then return res end
+	warn("Sonnet Hub: " .. tostring(what) .. ": " .. tostring(res))
+	if not errBox then
+		errBox = new("TextLabel", {Size = UDim2.new(0, 320, 0, 70), Position = UDim2.new(0.5, -160, 1, -80), BackgroundColor3 = Color3.fromRGB(60, 20, 25),
+			TextColor3 = Color3.new(1, 1, 1), TextSize = 11, Font = Enum.Font.Gotham, TextWrapped = true, Text = ""}, gui)
+		errBox.Text = "First error - screenshot this: " .. tostring(what) .. ": " .. tostring(res)
+	end
 end
-local function section(page, text) page:CreateSection(text) end
+
+local function addTab(name, icon) return safe("tab " .. name, function() return Window:Tab({Title = name, Icon = icon}) end) end
+local function section(page, text) safe(text, function() page:Section({Title = text}) end) end
 local function notify(text)
-	Luna:Notification({Title = "Sonnet Hub", Icon = "notifications_active", ImageSource = "Material", Content = tostring(text), Duration = 3})
+	WindUI:Notify({Title = "Sonnet Hub", Content = tostring(text), Duration = 3, Icon = "bell"})
 end
-local function proxy(el, field)
+local function proxy(el, method)
 	return setmetatable({}, {
-		__newindex = function(_, k, v) if k == "Text" then pcall(function() el:Set({[field] = v}) end) end end,
+		__newindex = function(_, k, v) if k == "Text" then pcall(function() el[method](el, v) end) end end,
 		__index = {Destroy = function() pcall(function() el:Destroy() end) end},
 	})
 end
 local function button(page, text, cb)
 	local b
-	local el = page:CreateButton({Name = text, Description = nil, Callback = function() cb(b) end})
-	b = proxy(el, "Name")
+	local el = safe('Button', function() return page:Button({Title = text, Callback = function() cb(b) end}) end)
+	b = proxy(el, "SetTitle")
 	return b
 end
-local function label(page, title)
-	return proxy(page:CreateParagraph({Title = title, Text = " "}), "Text")
-end
+local function label(page, title) return proxy(safe(title, function() return page:Paragraph({Title = title, Desc = " "}) end), "SetDesc") end
 local function makeInput(page, placeholder)
 	local value = ""
-	local el = page:CreateInput({Name = placeholder, PlaceholderText = placeholder, CurrentValue = "", Numeric = false, Enter = false,
-		Callback = function(t) value = t end})
+	local el = safe('Input', function() return page:Input({Title = placeholder, Placeholder = placeholder, Value = "", Callback = function(t) value = t end}) end)
 	return setmetatable({}, {
 		__index = function(_, k) if k == "Text" then return value end end,
 		__newindex = function(_, k, v)
 			if k == "Text" then
 				value = v
-				pcall(function() el:Set({CurrentValue = v}) end)
+				pcall(function() el:Set(v) end)
 			end
 		end,
 	})
@@ -111,38 +117,42 @@ local function toggle(page, key, text, cb)
 		if cb then task.spawn(cb, v) end
 		return true
 	end
-	el = page:CreateToggle({Name = text, CurrentValue = false, Callback = function(v) apply(v) end})
+	el = safe(text, function() return page:Toggle({Title = text, Value = false, Callback = function(v) apply(v) end}) end)
 	setters[key] = function(v)
-		if apply(v) then pcall(function() el:Set({CurrentValue = v}) end) end
+		if apply(v) then pcall(function() el:Set(v) end) end
 	end
 end
 local function slider(page, key, text, min, max, def, cb)
 	V[key] = def
 	local function apply(v)
-		if V[key] == v then return false end
+		v = tonumber(v)
+		if not v or V[key] == v then return false end
 		V[key] = v
 		if cb then cb(v) end
 		return true
 	end
-	local el = page:CreateSlider({Name = text, Range = {min, max}, Increment = 1, CurrentValue = def, Callback = function(v) apply(v) end})
+	local el = safe('Slider', function() return page:Slider({Title = text, Step = 1, Value = {Min = min, Max = max, Default = def}, Callback = function(v) apply(v) end}) end)
 	sliderSet[key] = function(v)
 		v = math.clamp(v, min, max)
-		if apply(v) then pcall(function() el:Set({CurrentValue = v}) end) end
+		if apply(v) then pcall(function() el:Set(v) end) end
 	end
 end
 
-local pMove = addTab("Movement", "directions_run")
-local pGlitch = addTab("Glitches", "bolt")
-local pCam = addTab("Camera", "photo_camera")
-local pVis = addTab("Visuals", "visibility")
-local pTools = addTab("Tools", "build")
-local pFun = addTab("Fun", "celebration")
-local pGames = addTab("Games", "sports_esports")
+local pHome = addTab("Home", "house")
+local pMove = addTab("Movement", "footprints")
+local pGlitch = addTab("Glitches", "zap")
+local pCam = addTab("Camera", "camera")
+local pVis = addTab("Visuals", "eye")
+local pTools = addTab("Tools", "wrench")
+local pFun = addTab("Fun", "party-popper")
+local pGames = addTab("Games", "gamepad-2")
 local pSB = addTab("ScriptBlox", "search")
 local pMine = addTab("My scripts", "bookmark")
-local pAI = addTab("Sonnet Helper", "smart_toy")
-local pMisc = addTab("Misc", "casino")
+local pAI = addTab("Sonnet Helper", "bot")
+local pMisc = addTab("Misc", "dices")
 local pHub = addTab("Hub", "settings")
+safe("home", function() pHome:Paragraph({Title = "Hello, " .. lp.DisplayName, Desc = "Welcome to Sonnet Hub. Pick a tab to start. Place ID: " .. game.PlaceId}) end)
+pcall(function() pHome:Select() end)
 
 -- Fly
 local flyConn, bv, bg
@@ -1034,13 +1044,13 @@ do
 	end
 	local function refresh()
 		picked = nil
-		if dropdown then pcall(function() dropdown:Set({Options = names(), CurrentOption = {}}) end) end
+		if dropdown then pcall(function() dropdown:Refresh(names()) end) end
 	end
-	dropdown = pMine:CreateDropdown({Name = "Script to remove", Options = {}, CurrentOption = {}, MultipleOptions = false,
+	dropdown = safe("dropdown", function() return pMine:Dropdown({Title = "Script to remove", Values = {},
 		Callback = function(o)
 			if type(o) == "table" then o = o[1] end
 			picked = o and tonumber(tostring(o):match("^(%d+)%."))
-		end})
+		end}) end)
 	button(pMine, "Remove selected script", function()
 		local i = picked
 		if not i or not rows[i] then notify("Pick a script first") return end
@@ -1850,12 +1860,11 @@ local function unload()
 	workspace.Gravity = 196.2
 	for k, v in pairs(orig) do Lighting[k] = v end
 	gui:Destroy()
-	pcall(function() Luna:Destroy() end)
+	pcall(function() Window:Destroy() end)
 end
 _G.SonnetHubUnload = unload
 button(pHub, "Unload Sonnet Hub", unload)
-pcall(function() pHub:BuildThemeSection() end)
 
 task.delay(0.3, function() setters.quick(true) end)
 task.delay(0.6, function() loadSettings(true) end)
-notify("Sonnet Hub loading")
+notify("Sonnet Hub loaded")
