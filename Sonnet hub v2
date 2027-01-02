@@ -1651,6 +1651,27 @@ do
 		end
 	end
 
+	-- ===== OWNER EVENTS =====
+	local EVENT_URL = "https://raw.githubusercontent.com/manishasrivastava2015-wq/---SONNET/refs/heads/main/event.txt"
+	local myEvent, globalEvent
+
+	task.spawn(function() -- everyone reads the event text you put in event.txt
+		local last
+		while gui.Parent do
+			local ok, body = pcall(function() return game:HttpGet(EVENT_URL) end)
+			if ok then
+				local text = body:match("^%s*([^\r\n]-)%s*[\r\n]") or body:match("^%s*(.-)%s*$")
+				if text == "" or text:lower() == "none" or text:match("^404") then text = nil end
+				globalEvent = text and text:sub(1, 40)
+				_G.SonnetEvent = myEvent or globalEvent
+				if globalEvent and globalEvent ~= last then notify("Event: " .. globalEvent) confetti() end
+				last = globalEvent
+			end
+			task.wait(60)
+		end
+	end)
+
+
 	section(pHub, "Events")
 	toggle(pHub, "hideBanner", "Hide event banner", function(v) banner.Visible = not v end)
 
@@ -1668,7 +1689,9 @@ do
 				end
 				if at > now and (not nextTime or at < nextTime) then nextEvent, nextTime = e, at end
 			end
-			if current then
+			if _G.SonnetEvent then
+				banner.Text = "🎉 " .. _G.SonnetEvent .. " 🎉"
+			elseif current then
 				local text = current.icon .. " " .. current.hello
 				if current.name == "New Year" then text = text .. " " .. today.year end
 				banner.Text = text .. "! " .. current.icon
@@ -1809,44 +1832,117 @@ do
 		end
 		notify("No other server found")
 	end)
+end
 
-	-- Owner tab: stores a fingerprint of the password, not the password itself
-	local OWNER_HASH = 3149439370
-	local function hash(text)
-		local h = 5381
-		for i = 1, #text do h = (h * 33 + text:byte(i)) % 4294967296 end
-		return h
+-- ===== BOOMBOX + THEME FROM LINK =====
+do
+	local radio
+	local function stopRadio()
+		if radio then radio:Destroy() radio = nil end
 	end
-	local pOwner = addTab("Owner", "lock")
-	section(pOwner, "Owner only")
-	local pass = makeInput(pOwner, "Password")
-	local unlocked = false
-	button(pOwner, "Unlock", function()
-		if unlocked then notify("Already unlocked") return end
-		if hash(pass.Text) ~= OWNER_HASH then notify("Wrong password") return end
-		unlocked = true
-		pass.Text = ""
-		section(pOwner, "Welcome, owner")
-		button(pOwner, "Big fireworks show", function() show(40) end)
-		button(pOwner, "Copy hub loadstring", function()
-			if type(setclipboard) == "function" then
-				setclipboard('loadstring(game:HttpGet("https://raw.githubusercontent.com/manishasrivastava2015-wq/---SONNET/refs/heads/main/Sonnet%20hub%20v2"))()')
-				notify("Copied")
-			else
-				notify("Executor can't copy")
+	gui.Destroying:Connect(stopRadio)
+	section(pFun, "Boombox (only you hear it)")
+	local soundId = makeInput(pFun, "Sound ID")
+	button(pFun, "Play", function()
+		local id = tostring(soundId.Text):match("%d+")
+		if not id then notify("Type a sound ID first") return end
+		stopRadio()
+		radio = new("Sound", {SoundId = "rbxassetid://" .. id, Volume = 1, Looped = true}, game:GetService("SoundService"))
+		radio:Play()
+		task.delay(5, function()
+			if radio and radio.SoundId == "rbxassetid://" .. id and radio.TimeLength == 0 then
+				notify("That sound didn't load, try another ID")
 			end
 		end)
-		button(pOwner, "Owner preset (fast, high jump, fly)", function()
-			sliderSet.speed(80)
-			sliderSet.jump(150)
-			setters.speed(true)
-			setters.jump(true)
-			setters.fly(true)
+	end)
+	button(pFun, "Stop", stopRadio)
+
+	section(pHub, "Theme from link")
+	local link = makeInput(pHub, "Raw link to a theme JSON")
+	button(pHub, "Apply theme", function()
+		local url = tostring(link.Text):match("https?://%S+")
+		if not url then notify("Paste a link first") return end
+		local ok, data = pcall(function() return HttpService:JSONDecode(game:HttpGet(url)) end)
+		if not ok or type(data) ~= "table" then notify("That link isn't a theme file") return end
+		local function color(key, fallback)
+			local hex = type(data[key]) == "string" and data[key]:match("^#?(%x%x%x%x%x%x)$")
+			return Color3.fromHex(hex or fallback)
+		end
+		local applied = pcall(function()
+			WindUI:AddTheme({Name = "FromLink", Accent = color("accent", "7d87ff"), Background = color("background", "101014"),
+				Outline = color("outline", "3c3c46"), Text = color("text", "ffffff"), Placeholder = color("placeholder", "8c8ca0"),
+				Button = color("button", "2a2a34"), Icon = color("icon", "c8c8d8")})
+			WindUI:SetTheme("FromLink")
 		end)
-		button(pOwner, "Turn everything off", function()
-			for _, set in pairs(setters) do pcall(set, false) end
+		notify(applied and "Theme applied" or "Theme failed")
+	end)
+end
+
+-- ===== F3X (same client-side loader Infinite Yield uses) =====
+do
+	section(pTools, "F3X (only you see the changes)")
+	local pending, loaded = false, false
+	local b
+	b = button(pTools, "Load F3X", function()
+		if loaded then notify("F3X is already loaded, check your backpack") return end
+		if not pending then
+			pending = true
+			b.Text = "Tap again to load F3X"
+			task.delay(4, function() pending = false b.Text = "Load F3X" end)
+			return
+		end
+		pending, loaded = false, true
+		notify("Loading F3X...")
+		local ok, err = pcall(function()
+			loadstring(game:GetObjects("rbxassetid://6695644299")[1].Source)()
 		end)
-		notify("Owner tab unlocked")
+		if ok then
+			notify("F3X loaded, check your backpack")
+		else
+			loaded = false
+			warn(err)
+			notify("F3X failed to load")
+		end
+	end)
+end
+
+-- ===== BIRTHDAY GIFT (shows on 15 July, each player's own date) =====
+do
+	local BIRTHDAY_LINK = "https://example.com" -- put your website here
+	local function showGift()
+		local f = new("Frame", {Size = UDim2.fromOffset(300, 150), Position = UDim2.new(0.5, -150, 0.5, -75),
+			BackgroundColor3 = Color3.fromRGB(24, 22, 36), ZIndex = 20, Active = true}, gui)
+		corner(f, 12)
+		local function add(class, y, h, props)
+			local o = new(class, {Size = UDim2.new(1, -20, 0, h), Position = UDim2.fromOffset(10, y), ZIndex = 21,
+				TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 13, TextWrapped = true}, f)
+			for k, v in pairs(props) do o[k] = v end
+			return o
+		end
+		add("TextLabel", 8, 30, {Text = "🎂 It's the owner's birthday!", TextSize = 15, BackgroundTransparency = 1})
+		add("TextLabel", 40, 34, {Text = BIRTHDAY_LINK, TextSize = 11, BackgroundTransparency = 1})
+		local copy = add("TextButton", 80, 28, {Text = "Copy website link", BackgroundColor3 = Color3.fromRGB(110, 90, 220)})
+		local close = add("TextButton", 114, 26, {Text = "Close", BackgroundColor3 = Color3.fromRGB(55, 55, 70)})
+		corner(copy)
+		corner(close)
+		copy.Activated:Connect(function()
+			if type(setclipboard) == "function" then
+				setclipboard(BIRTHDAY_LINK)
+				copy.Text = "Copied! Paste it in your browser"
+			end
+		end)
+		close.Activated:Connect(function() f:Destroy() end)
+	end
+
+	task.spawn(function()
+		while gui.Parent do
+			local d = os.date("*t")
+			if d.month == 7 and d.day == 15 then
+				showGift()
+				break
+			end
+			task.wait(30)
+		end
 	end)
 end
 
@@ -1863,6 +1959,7 @@ local function unload()
 	pcall(function() Window:Destroy() end)
 end
 _G.SonnetHubUnload = unload
+_G.SonnetEvent = nil
 button(pHub, "Unload Sonnet Hub", unload)
 
 task.delay(0.3, function() setters.quick(true) end)
